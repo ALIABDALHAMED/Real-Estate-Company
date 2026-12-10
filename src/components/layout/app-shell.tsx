@@ -28,6 +28,10 @@ import { canAccessNav, ROLE_LABELS, type NavSection } from "@/domain/permissions
 import { getInitials, formatDateTime } from "@/domain/formatters";
 import type { Notification } from "@/domain/types";
 import { notificationsRepo } from "@/data/repositories/notifications.repo";
+import {
+  runGlobalSearch,
+  type GlobalSearchResult,
+} from "@/features/search/global-search.service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -86,7 +90,29 @@ export function AppShell({
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<GlobalSearchResult[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => {
+    if (!user || searchQuery.trim().length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void runGlobalSearch(user, searchQuery).then((res) => {
+        if (active) {
+          setSearchResults(res);
+          setSearchOpen(true);
+        }
+      });
+    }, 150);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [user, searchQuery]);
 
   useEffect(() => {
     if (!isLoading && !user && !dbError) {
@@ -254,11 +280,50 @@ export function AppShell({
               <Input
                 type="search"
                 value={searchQuery}
+                onFocus={() => {
+                  if (searchResults.length > 0) setSearchOpen(true);
+                }}
+                onBlur={() => {
+                  window.setTimeout(() => setSearchOpen(false), 180);
+                }}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search properties, customers, leads..."
                 className="pl-8"
                 aria-label="Global search"
               />
+              {searchOpen && searchQuery.trim().length >= 2 && (
+                <div className="absolute left-0 right-0 top-10 z-50 rounded-lg border bg-popover p-1 shadow-md">
+                  {searchResults.length === 0 ? (
+                    <div className="px-3 py-3 text-xs text-muted-foreground">
+                      No matching records found.
+                    </div>
+                  ) : (
+                    searchResults.map((res) => (
+                      <Link
+                        key={res.id}
+                        href={res.href}
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setSearchQuery("");
+                        }}
+                        className="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-xs hover:bg-accent"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-medium text-foreground">
+                            {res.title}
+                          </div>
+                          <div className="truncate text-[11px] text-muted-foreground">
+                            {res.subtitle}
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="shrink-0">
+                          {res.kind}
+                        </Badge>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
