@@ -381,7 +381,7 @@ export default function DashboardPage() {
 
           {/* Upcoming Follow-Ups & Recent Activity */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <CalendarClock className="h-4 w-4 text-primary" />
@@ -418,7 +418,7 @@ export default function DashboardPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle className="text-base">Recent Activity</CardTitle>
                 <CardDescription>

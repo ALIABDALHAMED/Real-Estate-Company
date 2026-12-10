@@ -102,6 +102,7 @@ export default function DealsPage() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [activeTab, setActiveTab] = useState("deals");
   const [page, setPage] = useState(1);
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -252,7 +253,7 @@ export default function DealsPage() {
       ) : error ? (
         <ErrorState message={error} />
       ) : (
-        <Tabs defaultValue="deals">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
             <TabsTrigger value="deals">Deals ({deals.length})</TabsTrigger>
             <TabsTrigger value="transactions">
