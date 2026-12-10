@@ -59,10 +59,19 @@ export const UNFINISHED_DEAL_STATUSES: ReadonlySet<DealStatus> = new Set([
   "contract_signed",
 ]);
 
+export const MANUAL_LEAD_STAGES: LeadStatus[] = LEAD_PIPELINE_ORDER.filter(
+  (s) => s !== "won"
+);
+
 export function validateLeadTransition(
   toStatus: LeadStatus,
   lostReason?: string
 ): void {
+  if (toStatus === "won") {
+    throw new BusinessRuleError(
+      "Leads become Won only through deal completion, not manual stage changes."
+    );
+  }
   if (toStatus === "lost" && (!lostReason || lostReason.trim().length < 3)) {
     throw new BusinessRuleError(
       "A lost reason is required when marking a lead as Lost."

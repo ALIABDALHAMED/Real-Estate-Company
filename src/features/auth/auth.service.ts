@@ -5,8 +5,11 @@ import { requestPersistentStorage } from "@/data/storage";
 import type { PublicUser, User } from "@/domain/types";
 import { newId, verifyPassword } from "@/lib/crypto";
 import type { RealEstateCrmDB } from "@/data/db";
-
-const SESSION_KEY = "nilecrest_demo_session_uid";
+import {
+  clearDemoSession,
+  getDemoSessionUserId,
+  setDemoSessionUserId,
+} from "./session";
 
 export function toPublicUser(user: User): PublicUser {
   const { passwordHash: _passwordHash, ...rest } = user;
@@ -37,9 +40,7 @@ export const authService = {
       throw new Error("Invalid email or password.");
     }
 
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(SESSION_KEY, user.id);
-    }
+    setDemoSessionUserId(user.id);
 
     const now = new Date().toISOString();
     await auditRepo.add(
@@ -60,21 +61,18 @@ export const authService = {
   },
 
   async restoreSession(db?: RealEstateCrmDB): Promise<PublicUser | null> {
-    if (typeof window === "undefined") return null;
-    const uid = window.localStorage.getItem(SESSION_KEY);
+    const uid = getDemoSessionUserId();
     if (!uid) return null;
     const user = await usersRepo.getById(uid, db);
     if (!user || !user.active) {
-      window.localStorage.removeItem(SESSION_KEY);
+      clearDemoSession();
       return null;
     }
     return toPublicUser(user);
   },
 
   async logout(currentUserId?: string, db?: RealEstateCrmDB): Promise<void> {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(SESSION_KEY);
-    }
+    clearDemoSession();
     if (currentUserId) {
       const now = new Date().toISOString();
       await auditRepo

@@ -239,33 +239,202 @@ export const dealInputSchema = z
     }
   );
 
+export const appointmentInputSchema = z
+  .object({
+    customerId: z.string().min(1, "Customer is required."),
+    agentId: z.string().min(1, "Agent is required."),
+    propertyId: z.string().optional(),
+    leadId: z.string().optional(),
+    type: appointmentTypeSchema,
+    start: z.string().min(1, "Start time is required."),
+    end: z.string().min(1, "End time is required."),
+    location: z.string().trim().min(2, "Location is required."),
+    status: appointmentStatusSchema.default("scheduled"),
+    notes: z.string().default(""),
+  })
+  .refine(
+    (data) => new Date(data.end).getTime() > new Date(data.start).getTime(),
+    {
+      message: "End time must be after start time.",
+      path: ["end"],
+    }
+  );
+
+export const taskInputSchema = z.object({
+  title: z.string().trim().min(2, "Task title is required."),
+  description: z.string().default(""),
+  assigneeId: z.string().min(1, "Assignee is required."),
+  customerId: z.string().optional(),
+  leadId: z.string().optional(),
+  propertyId: z.string().optional(),
+  dealId: z.string().optional(),
+  dueDate: z.string().min(1, "Due date is required."),
+  priority: prioritySchema.default("medium"),
+  status: taskStatusSchema.default("pending"),
+});
+
 export const backupFileSchema = z.object({
   version: z.literal(1),
-  exportedAt: z.string(),
-  appName: z.string(),
+  exportedAt: z.string().min(1),
+  appName: z.string().min(1),
   data: z.object({
-    users: z.array(baseRecordSchema.passthrough()),
-    customers: z.array(baseRecordSchema.passthrough()),
-    properties: z.array(baseRecordSchema.passthrough()),
+    users: z.array(
+      baseRecordSchema
+        .extend({
+          name: z.string().min(1),
+          email: z.string().email(),
+          phone: z.string().min(1),
+          role: userRoleSchema,
+          passwordHash: z.string().min(1),
+          active: z.boolean(),
+        })
+        .passthrough()
+    ),
+    customers: z.array(
+      baseRecordSchema
+        .extend({
+          name: z.string().min(1),
+          email: z.string().email(),
+          phone: z.string().min(1),
+          types: z.array(customerTypeSchema),
+          preferredContact: preferredContactSchema,
+          active: z.boolean(),
+        })
+        .passthrough()
+    ),
+    properties: z.array(
+      baseRecordSchema
+        .extend({
+          title: z.string().min(1),
+          type: propertyTypeSchema,
+          listingType: listingTypeSchema,
+          price: z.number().nonnegative(),
+          area: z.number().positive(),
+          status: propertyStatusSchema,
+          ownerCustomerId: z.string().min(1),
+          assignedAgentId: z.string().min(1),
+        })
+        .passthrough()
+    ),
     propertyImages: z.array(
       baseRecordSchema.extend({
-        propertyId: z.string(),
-        mimeType: z.string(),
-        fileName: z.string(),
-        size: z.number(),
-        order: z.number(),
-        base64: z.string(),
+        propertyId: z.string().min(1),
+        mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+        fileName: z.string().min(1),
+        size: z.number().nonnegative(),
+        order: z.number().int().nonnegative(),
+        base64: z.string().min(1),
       })
     ),
-    leads: z.array(baseRecordSchema.passthrough()),
-    leadHistory: z.array(baseRecordSchema.passthrough()),
-    appointments: z.array(baseRecordSchema.passthrough()),
-    deals: z.array(baseRecordSchema.passthrough()),
-    transactions: z.array(baseRecordSchema.passthrough()),
-    interactions: z.array(baseRecordSchema.passthrough()),
-    tasks: z.array(baseRecordSchema.passthrough()),
-    notifications: z.array(baseRecordSchema.passthrough()),
-    auditLogs: z.array(baseRecordSchema.passthrough()),
-    appSettings: z.array(z.record(z.unknown())),
+    leads: z.array(
+      baseRecordSchema
+        .extend({
+          customerId: z.string().min(1),
+          title: z.string().min(1),
+          source: leadSourceSchema,
+          listingType: listingTypeSchema,
+          priority: prioritySchema,
+          status: leadStatusSchema,
+          active: z.boolean(),
+        })
+        .passthrough()
+    ),
+    leadHistory: z.array(
+      baseRecordSchema
+        .extend({
+          leadId: z.string().min(1),
+          fromStatus: leadStatusSchema.nullable(),
+          toStatus: leadStatusSchema,
+          userId: z.string().min(1),
+          date: z.string().min(1),
+        })
+        .passthrough()
+    ),
+    appointments: z.array(
+      baseRecordSchema
+        .extend({
+          customerId: z.string().min(1),
+          agentId: z.string().min(1),
+          type: appointmentTypeSchema,
+          start: z.string().min(1),
+          end: z.string().min(1),
+          status: appointmentStatusSchema,
+        })
+        .passthrough()
+    ),
+    deals: z.array(
+      baseRecordSchema
+        .extend({
+          customerId: z.string().min(1),
+          propertyId: z.string().min(1),
+          agentId: z.string().min(1),
+          type: listingTypeSchema,
+          value: z.number().nonnegative(),
+          commissionAmount: z.number().nonnegative(),
+          status: dealStatusSchema,
+        })
+        .passthrough()
+    ),
+    transactions: z.array(
+      baseRecordSchema
+        .extend({
+          dealId: z.string().min(1),
+          primaryKey: z.string().min(1),
+          isReversal: z.boolean(),
+          value: z.number(),
+          commission: z.number(),
+          date: z.string().min(1),
+        })
+        .passthrough()
+    ),
+    interactions: z.array(
+      baseRecordSchema
+        .extend({
+          customerId: z.string().min(1),
+          userId: z.string().min(1),
+          type: interactionTypeSchema,
+          date: z.string().min(1),
+        })
+        .passthrough()
+    ),
+    tasks: z.array(
+      baseRecordSchema
+        .extend({
+          title: z.string().min(1),
+          assigneeId: z.string().min(1),
+          dueDate: z.string().min(1),
+          priority: prioritySchema,
+          status: taskStatusSchema,
+        })
+        .passthrough()
+    ),
+    notifications: z.array(
+      baseRecordSchema
+        .extend({
+          userId: z.string().min(1),
+          title: z.string().min(1),
+          read: z.boolean(),
+        })
+        .passthrough()
+    ),
+    auditLogs: z.array(
+      baseRecordSchema
+        .extend({
+          userId: z.string().min(1),
+          action: z.string().min(1),
+          entityType: z.string().min(1),
+          entityId: z.string().min(1),
+        })
+        .passthrough()
+    ),
+    appSettings: z.array(
+      z.object({
+        id: z.literal("default"),
+        agencyName: z.string().min(1),
+        defaultCommissionRate: z.number(),
+        seedVersion: z.number(),
+        lastSeededAt: z.string().min(1),
+      })
+    ),
   }),
 });

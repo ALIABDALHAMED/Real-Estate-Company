@@ -4,7 +4,8 @@ import type { User } from "@/domain/types";
 
 export const usersRepo = {
   async listAll(db: RealEstateCrmDB = getDb()): Promise<User[]> {
-    return db.users.orderBy("name").toArray();
+    const users = await db.users.toArray();
+    return users.sort((a, b) => a.name.localeCompare(b.name));
   },
 
   async getById(id: string, db: RealEstateCrmDB = getDb()): Promise<User | undefined> {
